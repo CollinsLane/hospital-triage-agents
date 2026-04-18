@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <title>Triage Report — {{ record.id }}</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Outfit:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:'Outfit',sans-serif; background:#fff; color:#1a202c; padding:40px; max-width:800px; margin:0 auto; }
+    .report-header { border-bottom:3px solid #00c6a2; padding-bottom:24px; margin-bottom:32px; display:flex; justify-content:space-between; align-items:flex-start; }
+    .hospital-name { font-family:'DM Serif Display',serif; font-size:28px; color:#0a0f1a; }
+    .hospital-sub { font-size:13px; color:#64748b; margin-top:4px; font-family:'DM Mono',monospace; }
+    .report-meta { text-align:right; font-size:12px; color:#64748b; font-family:'DM Mono',monospace; line-height:1.8; }
+    .triage-banner { padding:16px 24px; border-radius:10px; margin-bottom:28px; display:flex; align-items:center; justify-content:space-between; }
+    .triage-banner.HIGH { background:#fef2f2; border:2px solid #f43f5e; }
+    .triage-banner.MEDIUM { background:#fffbeb; border:2px solid #f59e0b; }
+    .triage-banner.LOW { background:#f0fdf4; border:2px solid #22c55e; }
+    .triage-banner.UNKNOWN { background:#f8fafc; border:2px solid #94a3b8; }
+    .triage-label { font-size:12px; font-family:'DM Mono',monospace; text-transform:uppercase; letter-spacing:.1em; color:#64748b; }
+    .triage-value { font-size:22px; font-weight:700; }
+    .triage-banner.HIGH .triage-value { color:#f43f5e; }
+    .triage-banner.MEDIUM .triage-value { color:#f59e0b; }
+    .triage-banner.LOW .triage-value { color:#22c55e; }
+    .patient-section { background:#f8fafc; border-radius:10px; padding:20px; margin-bottom:28px; }
+    .section-title { font-size:11px; font-family:'DM Mono',monospace; text-transform:uppercase; letter-spacing:.1em; color:#94a3b8; margin-bottom:12px; }
+    .patient-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+    .patient-field label { font-size:11px; color:#94a3b8; font-family:'DM Mono',monospace; display:block; margin-bottom:4px; }
+    .patient-field span { font-size:15px; font-weight:500; color:#1a202c; }
+    .complaint-box { background:#f1f5f9; border-left:4px solid #00c6a2; padding:16px; border-radius:0 8px 8px 0; margin-bottom:28px; font-style:italic; color:#334155; line-height:1.6; }
+    .agent-block { margin-bottom:20px; border:1px solid #e2e8f0; border-radius:10px; overflow:hidden; }
+    .agent-block-header { padding:12px 18px; display:flex; align-items:center; gap:10px; }
+    .agent-block.receptionist .agent-block-header { background:#eef2ff; }
+    .agent-block.nurse .agent-block-header { background:#f0fdf4; }
+    .agent-block.doctor .agent-block-header { background:#eff6ff; }
+    .agent-block-name { font-weight:600; font-size:14px; }
+    .agent-block-label { font-size:11px; font-family:'DM Mono',monospace; color:#64748b; margin-left:auto; }
+    .agent-block-body { padding:16px 18px; font-size:14px; line-height:1.75; color:#334155; white-space:pre-wrap; }
+    .footer { margin-top:40px; padding-top:16px; border-top:1px solid #e2e8f0; font-size:11px; color:#94a3b8; font-family:'DM Mono',monospace; display:flex; justify-content:space-between; }
+    .print-btn { position:fixed; bottom:24px; right:24px; background:#00c6a2; color:#fff; border:none; border-radius:8px; padding:12px 24px; font-size:14px; font-family:'Outfit',sans-serif; font-weight:600; cursor:pointer; box-shadow:0 4px 16px rgba(0,198,162,0.4); }
+    @media print { .print-btn { display:none; } body { padding:20px; } }
+  </style>
+</head>
+<body>
+
+<div class="report-header">
+  <div>
+    <div class="hospital-name">MedTriage Agents</div>
+    <div class="hospital-sub">// Multi-Agent Hospital Triage System — CSC309 CA Task 19</div>
+  </div>
+  <div class="report-meta">
+    Report ID: {{ record.id }}<br>
+    Date: {{ record.date }}<br>
+    Time: {{ record.timestamp }}
+  </div>
+</div>
+
+<div class="triage-banner {{ record.triage_level }}">
+  <div>
+    <div class="triage-label">Triage Priority Level</div>
+    <div class="triage-value">{{ record.triage_level }}</div>
+  </div>
+  <div style="font-size:36px">
+    {% if record.triage_level == 'HIGH' %}🔴
+    {% elif record.triage_level == 'MEDIUM' %}🟡
+    {% else %}🟢{% endif %}
+  </div>
+</div>
+
+<div class="patient-section">
+  <div class="section-title">// Patient Information</div>
+  <div class="patient-grid">
+    <div class="patient-field">
+      <label>Name</label>
+      <span>{{ record.patient_info.name or '—' }}</span>
+    </div>
+    <div class="patient-field">
+      <label>Age</label>
+      <span>{{ record.patient_info.age or '—' }}</span>
+    </div>
+    <div class="patient-field">
+      <label>Gender</label>
+      <span>{{ record.patient_info.gender or '—' }}</span>
+    </div>
+  </div>
+</div>
+
+<div class="section-title" style="margin-bottom:10px">// Chief Complaint</div>
+<div class="complaint-box">"{{ record.complaint }}"</div>
+
+<div class="section-title" style="margin-bottom:14px">// Agent Communication Log</div>
+
+{% for msg in record.conversation %}
+<div class="agent-block {{ msg.agent_id }}">
+  <div class="agent-block-header">
+    <span style="font-size:20px">{{ msg.emoji }}</span>
+    <span class="agent-block-name">{{ msg.agent_name }}</span>
+    <span class="agent-block-label">Step {{ msg.step }} — {{ msg.label }}</span>
+  </div>
+  <div class="agent-block-body">{{ msg.message }}</div>
+</div>
+{% endfor %}
+
+<div class="footer">
+  <span>Generated by MedTriage Multi-Agent System</span>
+  <span>CSC309 — SIWES Project 2026</span>
+</div>
+
+<button class="print-btn" onclick="window.print()">🖨 Print / Save PDF</button>
+
+</body>
+</html>

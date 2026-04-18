@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MedTriage — Multi-Agent Hospital System</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg:#0a0f1a; --surface:#111827; --surface2:#1a2234; --border:#1f2d45;
+      --accent:#00c6a2; --accent2:#0ea5e9; --danger:#f43f5e; --warn:#f59e0b;
+      --success:#22c55e; --text:#e2e8f0; --muted:#64748b;
+      --receptionist:#818cf8; --nurse:#34d399; --doctor:#60a5fa;
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;min-height:100vh;overflow-x:hidden;}
+    body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,198,162,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,198,162,.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+
+    /* LAYOUT */
+    .layout{display:grid;grid-template-columns:1fr 280px;min-height:100vh;position:relative;z-index:1;}
+    .main-col{padding:40px 32px;border-right:1px solid var(--border);}
+    .side-col{padding:24px 20px;overflow-y:auto;max-height:100vh;position:sticky;top:0;}
+
+    /* HEADER */
+    header{margin-bottom:36px;}
+    .logo-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(0,198,162,.1);border:1px solid rgba(0,198,162,.3);border-radius:100px;padding:6px 16px;font-size:11px;font-family:'DM Mono',monospace;color:var(--accent);letter-spacing:.1em;text-transform:uppercase;margin-bottom:16px;}
+    .pulse-dot{width:7px;height:7px;background:var(--accent);border-radius:50%;animation:pulse 1.5s infinite;}
+    @keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.4;transform:scale(.8);}}
+    h1{font-family:'DM Serif Display',serif;font-size:clamp(1.8rem,4vw,2.8rem);line-height:1.1;color:#fff;margin-bottom:8px;}
+    h1 span{color:var(--accent);font-style:italic;}
+    .subtitle{color:var(--muted);font-size:14px;font-weight:300;line-height:1.6;}
+
+    /* PIPELINE */
+    .pipeline{display:flex;align-items:center;justify-content:center;gap:0;margin-bottom:32px;flex-wrap:wrap;}
+    .pipeline-agent{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 18px;background:var(--surface);border:1px solid var(--border);border-radius:12px;min-width:110px;transition:all .3s ease;}
+    .pipeline-agent.active{border-color:var(--accent);background:rgba(0,198,162,.08);transform:translateY(-4px);box-shadow:0 8px 24px rgba(0,198,162,.15);}
+    .pipeline-agent.done{border-color:rgba(0,198,162,.4);opacity:.7;}
+    .agent-icon{font-size:24px;}
+    .agent-label{font-size:10px;font-family:'DM Mono',monospace;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;}
+    .pipeline-arrow{color:var(--border);font-size:18px;padding:0 6px;flex-shrink:0;}
+
+    /* PATIENT FORM */
+    .form-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;margin-bottom:20px;}
+    .form-section-title{font-size:11px;font-family:'DM Mono',monospace;color:var(--accent);text-transform:uppercase;letter-spacing:.1em;margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+    .form-section-title::after{content:'';flex:1;height:1px;background:var(--border);}
+    .patient-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px;}
+    .field-group{display:flex;flex-direction:column;gap:6px;}
+    .field-label{font-size:11px;font-family:'DM Mono',monospace;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;}
+    input[type=text],input[type=number],select{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;color:var(--text);font-family:'Outfit',sans-serif;font-size:14px;outline:none;transition:border-color .2s;}
+    input:focus,select:focus{border-color:var(--accent);}
+    select option{background:var(--surface2);}
+    textarea{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px;color:var(--text);font-family:'Outfit',sans-serif;font-size:14px;resize:none;height:90px;outline:none;transition:border-color .2s;}
+    textarea:focus{border-color:var(--accent);}
+    textarea::placeholder,input::placeholder{color:var(--muted);}
+
+    /* ACTIONS */
+    .input-actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;}
+    .btn-primary{background:var(--accent);color:#0a0f1a;border:none;border-radius:8px;padding:11px 24px;font-family:'Outfit',sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:8px;}
+    .btn-primary:hover{background:#00e0b8;transform:translateY(-1px);}
+    .btn-primary:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+    .btn-secondary{background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:8px;padding:11px 18px;font-family:'Outfit',sans-serif;font-size:14px;cursor:pointer;transition:all .2s;}
+    .btn-secondary:hover{border-color:var(--muted);color:var(--text);}
+    .btn-export{background:rgba(14,165,233,.15);color:var(--accent2);border:1px solid rgba(14,165,233,.3);border-radius:8px;padding:10px 18px;font-family:'Outfit',sans-serif;font-size:13px;font-weight:500;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:6px;text-decoration:none;}
+    .btn-export:hover{background:rgba(14,165,233,.25);}
+
+    /* SAMPLES */
+    .samples-section{margin-bottom:24px;}
+    .section-label{font-size:11px;font-family:'DM Mono',monospace;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:10px;}
+    .samples-grid{display:flex;gap:8px;flex-wrap:wrap;}
+    .sample-chip{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:7px 12px;font-size:12px;color:var(--muted);cursor:pointer;transition:all .2s;font-family:'DM Mono',monospace;}
+    .sample-chip:hover{border-color:var(--accent2);color:var(--accent2);background:rgba(14,165,233,.08);}
+    .chip-badge-cat{display:inline-block;padding:2px 7px;border-radius:4px;font-size:10px;margin-right:6px;font-weight:600;background:rgba(14,165,233,.15);color:var(--accent2);border:1px solid rgba(14,165,233,.25);}
+
+    /* TRIAGE BADGE */
+    .triage-result-badge{display:inline-flex;align-items:center;gap:10px;padding:12px 20px;border-radius:10px;margin-bottom:20px;font-weight:600;font-size:15px;}
+    .triage-result-badge.HIGH{background:rgba(244,63,94,.12);border:1px solid rgba(244,63,94,.4);color:var(--danger);}
+    .triage-result-badge.MEDIUM{background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.4);color:var(--warn);}
+    .triage-result-badge.LOW{background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.4);color:var(--success);}
+    .triage-result-badge.UNKNOWN{background:rgba(100,116,139,.12);border:1px solid rgba(100,116,139,.4);color:var(--muted);}
+    .triage-dot{width:10px;height:10px;border-radius:50%;}
+    .HIGH .triage-dot{background:var(--danger);box-shadow:0 0 8px var(--danger);}
+    .MEDIUM .triage-dot{background:var(--warn);box-shadow:0 0 8px var(--warn);}
+    .LOW .triage-dot{background:var(--success);box-shadow:0 0 8px var(--success);}
+
+    /* LOADING */
+    .loading-state{text-align:center;padding:50px 20px;display:none;}
+    .loading-state.visible{display:block;}
+    .spinner{width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 14px;}
+    @keyframes spin{to{transform:rotate(360deg);}}
+    .loading-text{color:var(--muted);font-size:13px;font-family:'DM Mono',monospace;}
+    .loading-steps{margin-top:16px;display:flex;flex-direction:column;align-items:center;gap:6px;}
+    .loading-step{font-size:13px;color:var(--muted);opacity:0;transition:opacity .4s;}
+    .loading-step.visible{opacity:1;color:var(--accent);}
+
+    /* CONVERSATION */
+    .conversation-container{display:none;}
+    .conversation-container.visible{display:block;}
+    .result-header{background:var(--surface);border:1px solid var(--border);border-radius:12px 12px 0 0;padding:16px 20px;border-bottom:none;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;}
+    .result-title{font-size:11px;font-family:'DM Mono',monospace;color:var(--accent);text-transform:uppercase;letter-spacing:.1em;}
+    .result-complaint{font-size:13px;color:var(--muted);margin-top:4px;font-style:italic;}
+    .message-chain{border:1px solid var(--border);border-radius:0 0 12px 12px;overflow:hidden;}
+    .agent-message{padding:22px;border-bottom:1px solid var(--border);opacity:0;transform:translateY(14px);transition:all .5s ease;}
+    .agent-message:last-child{border-bottom:none;}
+    .agent-message.visible{opacity:1;transform:translateY(0);}
+    .agent-message.receptionist-msg{background:rgba(129,140,248,.04);}
+    .agent-message.nurse-msg{background:rgba(52,211,153,.04);}
+    .agent-message.doctor-msg{background:rgba(96,165,250,.04);}
+    .msg-header{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+    .msg-emoji{font-size:20px;}
+    .msg-agent-name{font-weight:600;font-size:14px;}
+    .msg-step{font-size:11px;font-family:'DM Mono',monospace;color:var(--muted);margin-left:auto;background:var(--surface2);padding:3px 8px;border-radius:4px;}
+    .msg-label{font-size:11px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.06em;padding:3px 8px;border-radius:4px;}
+    .receptionist-msg .msg-label{background:rgba(129,140,248,.15);color:var(--receptionist);}
+    .nurse-msg .msg-label{background:rgba(52,211,153,.15);color:var(--nurse);}
+    .doctor-msg .msg-label{background:rgba(96,165,250,.15);color:var(--doctor);}
+    .msg-body{font-size:14px;line-height:1.75;color:#cbd5e1;padding-left:30px;}
+
+    /* Typing animation */
+    .typing-cursor{display:inline-block;width:2px;height:14px;background:var(--accent);margin-left:2px;animation:blink .7s infinite;vertical-align:middle;}
+    @keyframes blink{0%,100%{opacity:1;}50%{opacity:0;}}
+
+    .arrow-indicator{text-align:center;padding:8px;background:var(--surface);color:var(--muted);font-family:'DM Mono',monospace;font-size:11px;border-bottom:1px solid var(--border);letter-spacing:.05em;}
+
+    /* ERROR */
+    .error-box{background:rgba(244,63,94,.08);border:1px solid rgba(244,63,94,.3);border-radius:10px;padding:14px 18px;color:var(--danger);font-size:14px;display:none;margin-bottom:16px;}
+    .error-box.visible{display:block;}
+
+    /* SIDEBAR — HISTORY */
+    .side-title{font-size:11px;font-family:'DM Mono',monospace;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border);}
+    .history-empty{color:var(--muted);font-size:13px;text-align:center;padding:32px 0;font-family:'DM Mono',monospace;}
+    .history-item{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:10px;cursor:pointer;transition:all .2s;position:relative;}
+    .history-item:hover{border-color:var(--accent2);background:rgba(14,165,233,.05);}
+    .history-item-complaint{font-size:13px;color:var(--text);margin-bottom:8px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .history-item-meta{display:flex;align-items:center;justify-content:space-between;}
+    .history-item-time{font-size:11px;color:var(--muted);font-family:'DM Mono',monospace;}
+    .history-badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:4px;font-family:'DM Mono',monospace;}
+    .history-badge.HIGH{background:rgba(244,63,94,.2);color:var(--danger);}
+    .history-badge.MEDIUM{background:rgba(245,158,11,.2);color:var(--warn);}
+    .history-badge.LOW{background:rgba(34,197,94,.2);color:var(--success);}
+    .history-badge.UNKNOWN{background:rgba(100,116,139,.2);color:var(--muted);}
+
+    /* MOBILE */
+    @media(max-width:768px){
+      .layout{grid-template-columns:1fr;}
+      .side-col{display:none;}
+      .main-col{padding:24px 16px;}
+      .patient-grid{grid-template-columns:1fr 1fr;}
+    }
+    @media(max-width:480px){
+      .patient-grid{grid-template-columns:1fr;}
+      .pipeline-agent{min-width:80px;padding:10px;}
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- MAIN COLUMN -->
+  <div class="main-col">
+    <header>
+      <div class="logo-badge"><div class="pulse-dot"></div> Multi-Agent AI — CSC309 Task 19</div>
+      <h1>MedTriage <span>Agents</span></h1>
+      <p class="subtitle">AI agents simulate a hospital triage — Receptionist, Nurse & Doctor pass messages to assess and diagnose patient complaints.</p>
+    </header>
+
+    <!-- PIPELINE -->
+    <div class="pipeline" id="pipeline">
+      <div class="pipeline-agent" id="pipe-receptionist"><div class="agent-icon">👩‍💼</div><div class="agent-label">Receptionist</div></div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-agent" id="pipe-nurse"><div class="agent-icon">👩‍⚕️</div><div class="agent-label">Nurse</div></div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-agent" id="pipe-doctor"><div class="agent-icon">👨‍⚕️</div><div class="agent-label">Doctor</div></div>
+    </div>
+
+    <!-- SAMPLE CASES -->
+    <div class="samples-section">
+      <div class="section-label">// Quick sample cases</div>
+      <div class="samples-grid">
+        {% for case in sample_cases %}
+        <div class="sample-chip" onclick="loadSample('{{ case.input }}')">
+          <span class="chip-badge-cat">{{ case.category }}</span>{{ case.input[:40] }}{% if case.input|length > 40 %}...{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- PATIENT FORM -->
+    <div class="form-card">
+      <div class="form-section-title">Patient Information</div>
+      <div class="patient-grid">
+        <div class="field-group">
+          <span class="field-label">Full Name</span>
+          <input type="text" id="patientName" placeholder="e.g. John Doe"/>
+        </div>
+        <div class="field-group">
+          <span class="field-label">Age</span>
+          <input type="number" id="patientAge" placeholder="e.g. 34" min="0" max="120"/>
+        </div>
+        <div class="field-group">
+          <span class="field-label">Gender</span>
+          <select id="patientGender">
+            <option value="">— Select —</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-section-title">Chief Complaint</div>
+      <textarea id="complaint" placeholder="Describe symptoms in detail... e.g. 'I have a severe headache, high fever of 39°C, and neck stiffness since yesterday morning'"></textarea>
+      <div class="input-actions">
+        <button class="btn-primary" id="runBtn" onclick="runTriage()">▶ Run Triage Simulation</button>
+        <button class="btn-secondary" onclick="clearAll()">Clear</button>
+      </div>
+    </div>
+
+    <!-- ERROR -->
+    <div class="error-box" id="errorBox"></div>
+
+    <!-- LOADING -->
+    <div class="loading-state" id="loadingState">
+      <div class="spinner"></div>
+      <div class="loading-text">Agents are communicating...</div>
+      <div class="loading-steps">
+        <div class="loading-step" id="step1">👩‍💼 Receptionist receiving patient...</div>
+        <div class="loading-step" id="step2">👩‍⚕️ Nurse performing triage assessment...</div>
+        <div class="loading-step" id="step3">👨‍⚕️ Doctor reviewing and diagnosing...</div>
+      </div>
+    </div>
+
+    <!-- RESULTS -->
+    <div id="results">
+      <div class="conversation-container" id="conversationContainer">
+
+        <!-- Triage Badge -->
+        <div class="triage-result-badge UNKNOWN" id="triageBadge" style="display:none;">
+          <div class="triage-dot"></div>
+          <span id="triageBadgeText">TRIAGE LEVEL: —</span>
+        </div>
+
+        <div class="result-header">
+          <div>
+            <div class="result-title">// Triage Simulation Complete</div>
+            <div class="result-complaint" id="resultComplaint"></div>
+          </div>
+          <a class="btn-export" id="exportBtn" href="#" target="_blank">🖨 Export PDF</a>
+        </div>
+        <div class="message-chain" id="messageChain"></div>
+
+      </div>
+    </div>
+
+  </div><!-- end main-col -->
+
+  <!-- SIDEBAR — HISTORY -->
+  <div class="side-col">
+    <div class="side-title">// Session History</div>
+    <div id="historyList">
+      <div class="history-empty" id="historyEmpty">No simulations yet.<br>Run your first triage above.</div>
+    </div>
+  </div>
+
+</div><!-- end layout -->
+
+<script>
+  const agentOrder = ['receptionist','nurse','doctor'];
+  let currentRecordId = null;
+
+  function loadSample(complaint) {
+    document.getElementById('complaint').value = complaint;
+    clearResults();
+  }
+
+  function clearAll() {
+    document.getElementById('complaint').value = '';
+    document.getElementById('patientName').value = '';
+    document.getElementById('patientAge').value = '';
+    document.getElementById('patientGender').value = '';
+    clearResults();
+  }
+
+  function clearResults() {
+    document.getElementById('conversationContainer').classList.remove('visible');
+    document.getElementById('errorBox').classList.remove('visible');
+    document.getElementById('messageChain').innerHTML = '';
+    document.getElementById('triageBadge').style.display = 'none';
+    resetPipeline();
+  }
+
+  function resetPipeline() {
+    agentOrder.forEach(id => {
+      const el = document.getElementById('pipe-' + id);
+      el.classList.remove('active','done');
+    });
+  }
+
+  function setAgentActive(agentId) {
+    agentOrder.forEach(id => {
+      const el = document.getElementById('pipe-' + id);
+      const idx = agentOrder.indexOf(id);
+      const activeIdx = agentOrder.indexOf(agentId);
+      if(id === agentId) { el.classList.add('active'); el.classList.remove('done'); }
+      else if(idx < activeIdx) { el.classList.remove('active'); el.classList.add('done'); }
+    });
+  }
+
+  function allAgentsDone() {
+    agentOrder.forEach(id => {
+      const el = document.getElementById('pipe-' + id);
+      el.classList.remove('active'); el.classList.add('done');
+    });
+  }
+
+  function setTriageBadge(level) {
+    const badge = document.getElementById('triageBadge');
+    const text = document.getElementById('triageBadgeText');
+    badge.className = 'triage-result-badge ' + level;
+    const icons = {HIGH:'🔴', MEDIUM:'🟡', LOW:'🟢', UNKNOWN:'⚪'};
+    const descs = {HIGH:'EMERGENCY — Immediate attention required', MEDIUM:'URGENT — Attend within 30 minutes', LOW:'NON-URGENT — Can wait for regular care', UNKNOWN:'LEVEL UNKNOWN'};
+    text.textContent = (icons[level] || '⚪') + '  TRIAGE: ' + level + ' — ' + (descs[level] || '');
+    badge.style.display = 'inline-flex';
+  }
+
+  async function runTriage() {
+    const complaint = document.getElementById('complaint').value.trim();
+    if (!complaint) { showError('Please enter a patient complaint before running the simulation.'); return; }
+    if (complaint.length < 5) { showError('Complaint is too short. Please describe symptoms in more detail.'); return; }
+
+    clearResults();
+    document.getElementById('errorBox').classList.remove('visible');
+    document.getElementById('loadingState').classList.add('visible');
+    document.getElementById('runBtn').disabled = true;
+
+    const steps = ['step1','step2','step3'];
+    steps.forEach((id, i) => {
+      setTimeout(() => {
+        document.getElementById(id).classList.add('visible');
+        setAgentActive(agentOrder[i]);
+      }, i * 1900);
+    });
+
+    try {
+      const res = await fetch('/triage', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({
+          complaint,
+          name: document.getElementById('patientName').value.trim(),
+          age: document.getElementById('patientAge').value.trim(),
+          gender: document.getElementById('patientGender').value
+        })
+      });
+
+      const data = await res.json();
+      document.getElementById('loadingState').classList.remove('visible');
+      steps.forEach(id => document.getElementById(id).classList.remove('visible'));
+      document.getElementById('runBtn').disabled = false;
+
+      if (!res.ok) { showError(data.error || 'Something went wrong.'); resetPipeline(); return; }
+
+      currentRecordId = data.record_id;
+      displayResults(data);
+      refreshHistory();
+
+    } catch(err) {
+      document.getElementById('loadingState').classList.remove('visible');
+      document.getElementById('runBtn').disabled = false;
+      showError('Network error. Please check your connection.');
+      resetPipeline();
+    }
+  }
+
+  function typeText(element, text, speed=18) {
+    return new Promise(resolve => {
+      let i = 0;
+      const cursor = document.createElement('span');
+      cursor.className = 'typing-cursor';
+      element.appendChild(cursor);
+      const interval = setInterval(() => {
+        if (i < text.length) {
+          cursor.before(document.createTextNode(text[i]));
+          i++;
+        } else {
+          clearInterval(interval);
+          cursor.remove();
+          resolve();
+        }
+      }, speed);
+    });
+  }
+
+  async function displayResults(data) {
+    const name = document.getElementById('patientName').value.trim();
+    const patientLabel = name ? `Patient: ${name} — ` : '';
+    document.getElementById('resultComplaint').textContent = `${patientLabel}"${data.patient_complaint}"`;
+    document.getElementById('conversationContainer').classList.add('visible');
+    document.getElementById('exportBtn').href = '/export/' + currentRecordId;
+
+    setTriageBadge(data.triage_level || 'UNKNOWN');
+    const chain = document.getElementById('messageChain');
+    chain.innerHTML = '';
+    allAgentsDone();
+
+    for (let index = 0; index < data.conversation.length; index++) {
+      const msg = data.conversation[index];
+
+      if (index > 0) {
+        const arrow = document.createElement('div');
+        arrow.className = 'arrow-indicator';
+        const labels = ['','→ Nurse receives case from Receptionist','→ Doctor receives triage report from Nurse'];
+        arrow.textContent = labels[index];
+        chain.appendChild(arrow);
+      }
+
+      const msgEl = document.createElement('div');
+      msgEl.className = `agent-message ${msg.agent_id}-msg`;
+      msgEl.innerHTML = `
+        <div class="msg-header">
+          <span class="msg-emoji">${msg.emoji}</span>
+          <span class="msg-agent-name">${msg.agent_name}</span>
+          <span class="msg-label">${msg.label}</span>
+          <span class="msg-step">Step ${msg.step}/${data.total_steps}</span>
+        </div>
+        <div class="msg-body" id="msgbody-${index}"></div>
+      `;
+      chain.appendChild(msgEl);
+
+      // Stagger reveal then type
+      await new Promise(r => setTimeout(r, index * 200 + 100));
+      msgEl.classList.add('visible');
+      const bodyEl = document.getElementById('msgbody-' + index);
+      await typeText(bodyEl, msg.message, 14);
+    }
+
+    setTimeout(() => {
+      document.getElementById('conversationContainer').scrollIntoView({behavior:'smooth',block:'start'});
+    }, 100);
+  }
+
+  function showError(msg) {
+    const box = document.getElementById('errorBox');
+    box.textContent = '⚠ ' + msg;
+    box.classList.add('visible');
+  }
+
+  async function refreshHistory() {
+    const res = await fetch('/history');
+    const history = await res.json();
+    const list = document.getElementById('historyList');
+    const empty = document.getElementById('historyEmpty');
+
+    if (history.length === 0) { empty.style.display = 'block'; return; }
+    empty.style.display = 'none';
+
+    list.innerHTML = '';
+    history.forEach(record => {
+      const item = document.createElement('div');
+      item.className = 'history-item';
+      const patientName = record.patient_info && record.patient_info.name ? record.patient_info.name + ' — ' : '';
+      item.innerHTML = `
+        <div class="history-item-complaint">${patientName}${record.complaint}</div>
+        <div class="history-item-meta">
+          <span class="history-item-time">${record.timestamp}</span>
+          <span class="history-badge ${record.triage_level}">${record.triage_level}</span>
+        </div>
+      `;
+      item.onclick = () => loadHistoryRecord(record);
+      list.appendChild(item);
+    });
+  }
+
+  function loadHistoryRecord(record) {
+    currentRecordId = record.id;
+    document.getElementById('complaint').value = record.complaint;
+    if (record.patient_info) {
+      document.getElementById('patientName').value = record.patient_info.name || '';
+      document.getElementById('patientAge').value = record.patient_info.age || '';
+      document.getElementById('patientGender').value = record.patient_info.gender || '';
+    }
+    displayResults({
+      patient_complaint: record.complaint,
+      patient_info: record.patient_info,
+      triage_level: record.triage_level,
+      conversation: record.conversation,
+      total_steps: record.conversation.length,
+      record_id: record.id
+    });
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+
+  // Ctrl+Enter to submit
+  document.getElementById('complaint').addEventListener('keydown', e => {
+    if(e.key === 'Enter' && e.ctrlKey) runTriage();
+  });
+
+  // Load history on page load
+  refreshHistory();
+</script>
+</body>
+</html>

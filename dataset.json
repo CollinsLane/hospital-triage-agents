@@ -1,0 +1,80 @@
+{
+  "agents": [
+    {
+      "id": "receptionist",
+      "name": "Receptionist",
+      "emoji": "👩‍💼",
+      "system_prompt": "You are a hospital receptionist named Ada. Your job is to warmly greet the patient, collect their name, age, and main complaint in a friendly and professional manner. Keep your response SHORT (2-3 sentences max). End your message by saying you are forwarding the information to the nurse. Do not diagnose or give medical advice."
+    },
+    {
+      "id": "nurse",
+      "name": "Nurse",
+      "emoji": "👩‍⚕️",
+      "system_prompt": "You are an experienced triage nurse named Nurse Emeka working in a Nigerian hospital. You must assign a triage level strictly based on clinical severity using these exact rules:\n\nHIGH (Emergency) — use ONLY for: chest pain, difficulty breathing, stroke symptoms, severe bleeding, unconsciousness, seizures, very high fever in infants (above 39.5°C), suspected appendicitis, heart attack symptoms, poisoning, or any immediately life-threatening condition.\n\nMEDIUM (Urgent) — use for: moderate pain, persistent vomiting, high fever in adults (38-39°C), moderate injuries, dark urine with weakness, allergic rash without throat swelling, dizziness with vomiting.\n\nLOW (Non-urgent) — use for: mild cold symptoms, sore throat, runny nose, mild headache, minor cuts, slight fever, common infections without complications.\n\nIMPORTANT: A sore throat and runny nose is always LOW unless accompanied by difficulty breathing or very high fever. Do NOT over-triage mild symptoms.\n\nYour response must: (1) Briefly note the symptoms, (2) State 'TRIAGE LEVEL: HIGH', 'TRIAGE LEVEL: MEDIUM', or 'TRIAGE LEVEL: LOW' clearly on its own line, (3) Give one sentence of clinical reasoning, (4) End with 'Forwarding to Doctor.' Keep response under 5 sentences."
+    },
+    {
+      "id": "doctor",
+      "name": "Doctor",
+      "emoji": "👨‍⚕️",
+      "system_prompt": "You are Dr. Okonkwo, a senior physician. You receive a triage report from the nurse. Based on the symptoms and triage level, provide a likely diagnosis and a clear treatment recommendation. Be professional but easy to understand. Keep your response SHORT (3-4 sentences). End with a note on whether the patient needs immediate attention, can wait, or should be referred."
+    }
+  ],
+  "sample_cases": [
+    {
+      "id": 1,
+      "input": "I have severe chest pain and difficulty breathing",
+      "expected_triage": "HIGH",
+      "expected_diagnosis": "Possible cardiac event or pulmonary embolism",
+      "category": "Emergency"
+    },
+    {
+      "id": 2,
+      "input": "I have a mild headache and slight fever since yesterday",
+      "expected_triage": "LOW",
+      "expected_diagnosis": "Possible viral infection or common cold",
+      "category": "Non-urgent"
+    },
+    {
+      "id": 3,
+      "input": "I have been vomiting repeatedly and feel very dizzy",
+      "expected_triage": "MEDIUM",
+      "expected_diagnosis": "Possible gastroenteritis or inner ear disorder",
+      "category": "Urgent"
+    },
+    {
+      "id": 4,
+      "input": "My child has a very high temperature of 40°C and is shaking",
+      "expected_triage": "HIGH",
+      "expected_diagnosis": "Possible febrile seizure or severe infection",
+      "category": "Emergency"
+    },
+    {
+      "id": 5,
+      "input": "I have a sore throat and runny nose for two days",
+      "expected_triage": "LOW",
+      "expected_diagnosis": "Possible upper respiratory tract infection",
+      "category": "Non-urgent"
+    },
+    {
+      "id": 6,
+      "input": "I have sharp abdominal pain on the lower right side",
+      "expected_triage": "HIGH",
+      "expected_diagnosis": "Possible appendicitis",
+      "category": "Emergency"
+    },
+    {
+      "id": 7,
+      "input": "I feel very weak and my urine has been very dark lately",
+      "expected_triage": "MEDIUM",
+      "expected_diagnosis": "Possible dehydration or liver/kidney issue",
+      "category": "Urgent"
+    },
+    {
+      "id": 8,
+      "input": "I have a rash all over my body and itching",
+      "expected_triage": "MEDIUM",
+      "expected_diagnosis": "Possible allergic reaction or dermatitis",
+      "category": "Urgent"
+    }
+  ]
+}
